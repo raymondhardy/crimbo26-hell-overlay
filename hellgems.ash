@@ -15,6 +15,7 @@ int N = 1333;
 int C = 666;
 int PROTO_GEM_VEIN = 3;
 int CHOICE_GEM_VEIN = 1647;
+int KEEP_ADVENTURES = 2; // stop here so the day still has a couple of adventures
 string [int] ELEMENT_NAME = { 1: "physical", 2: "hot", 3: "cold", 4: "stench", 5: "spooky", 6: "sleaze" };
 
 record vein {
@@ -117,10 +118,13 @@ vein [int] plan(boolean include_diamond) {
 	return order;
 }
 
-void main(string args) {
+// Varargs, so running "hellgems" with nothing after it just runs instead of asking for a value.
+void main(string... args) {
 	int max = -1;
 	boolean include_diamond = true;
-	foreach k, w in args.to_lower_case().split_string(" ") {
+	string words = "";
+	foreach k, a in args words += " " + a;
+	foreach k, w in words.to_lower_case().split_string("[ ,]+") {
 		if (w == "") continue;
 		if (create_matcher("^\\d+$", w).find()) max = w.to_int();
 		else if (w == "nodiamond") include_diamond = false;
@@ -144,7 +148,7 @@ void main(string args) {
 	int misses = 0;
 	foreach k, v in order {
 		if (mined >= max) break;
-		if (my_adventures() < 1) { print("Out of adventures."); break; }
+		if (my_adventures() <= KEEP_ADVENTURES) { print("Stopping with " + my_adventures() + " adventures left."); break; }
 		if (my_inebriety() > inebriety_limit()) { print("You are falling-down drunk; stopping."); break; }
 
 		string page = visit_url("crimbo26.php?action=poi&pos=" + v.x + "," + v.y + "&page=1", false);

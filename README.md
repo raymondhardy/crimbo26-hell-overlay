@@ -5,7 +5,7 @@ A KoLmafia ASH script that mines the small Gem Veins in the Endless Hell Labyrin
 ## Usage
 
 ```
-hellgems              mine every unmined vein you can reach (1 adventure each)
+hellgems              mine every unmined vein you can reach (1 adventure each), keeping 2 adventures
 hellgems 20           mine at most 20
 hellgems nodiamond    skip the Hell diamond veins
 hellgems 0            just count what is left
@@ -19,7 +19,7 @@ hellgems 0            just count what is left
 - Mines the coloured veins first, taking one of each element in turn (hot, cold, stench, spooky, sleaze), farthest
   from the start room first and working back in. Diamond veins come last, also farthest first.
 - Opens each vein (choice 1647) and picks "Mine the Vein (1 Adventure)" only after it has seen that choice.
-- Stops when you run out of adventures, are overdrunk, or a vein shows something unexpected.
+- Stops when you are down to 2 adventures, are overdrunk, or a vein shows something unexpected.
 
 The room's element decides the gem:
 
@@ -33,3 +33,7 @@ The room's element decides the gem:
 | physical | Hell diamond  |
 
 A vein gave 3 to 5 gems in testing.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
