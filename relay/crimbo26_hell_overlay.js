@@ -5,6 +5,7 @@
 	var N = 1333, C = 666, PROTO_GIANT_VEIN = 13, CHOICE_GIANT_VEIN = 1658, PHYSICAL = 1;
 	var COLORS = { 1: 'black', 2: 'red', 3: 'blue', 4: 'green', 5: 'gray', 6: 'blueviolet' };
 	var NAMES = { 1: 'physical', 2: 'hot', 3: 'cold', 4: 'stench', 5: 'spooky', 6: 'sleaze' };
+	var GEMS = { 1: 'diamond', 2: 'ruby', 3: 'sapphire', 4: 'emerald', 5: 'hematite', 6: 'amethyst' };
 
 	function status(t) {
 		var s = document.querySelectorAll('.hg-status');
@@ -14,8 +15,9 @@
 	// crimbohell settings. An empty crimbo_26_targetpoi means his default: the five piles of gems.
 	var HIS_DEFAULT = ['Pile of Spooky Gems', 'Pile of Sleaze Gems', 'Pile of Cold Gems', 'Pile of Hot Gems', 'Pile of Stench Gems'];
 	var TARGETS = [
-		['Pile of Hot Gems', 'hot pile', 2], ['Pile of Cold Gems', 'cold pile', 3], ['Pile of Stench Gems', 'stench pile', 4],
-		['Pile of Spooky Gems', 'spooky pile', 5], ['Pile of Sleaze Gems', 'sleaze pile', 6],
+		['Pile of Hot Gems', 'hot pile (rubies)', 2], ['Pile of Cold Gems', 'cold pile (sapphires)', 3],
+		['Pile of Stench Gems', 'stench pile (emeralds)', 4], ['Pile of Spooky Gems', 'spooky pile (hematite)', 5],
+		['Pile of Sleaze Gems', 'sleaze pile (amethysts)', 6],
 		['Gem Vein', 'gem veins', 0], ['Giant Vein of Gems', 'giant veins', 0]
 	];
 	var cfg = window.hgConfig || { targets: '', element: '' };
@@ -120,8 +122,8 @@
 		var bar = document.createElement('div');
 		bar.className = 'hg-bar';
 		var legend = '';
-		for (var el = 2; el <= 6; el++) legend += '<span style="color:' + COLORS[el] + '">' + NAMES[el] + '</span>';
-		legend += '<span style="color:' + COLORS[1] + '">physical (diamond)</span>';
+		for (var el = 2; el <= 6; el++) legend += '<span style="color:' + COLORS[el] + '">' + NAMES[el] + ' (' + GEMS[el] + ')</span>';
+		legend += '<span style="color:' + COLORS[1] + '">physical (' + GEMS[1] + ')</span>';
 		bar.innerHTML = '<button type="button" class="button hg-diamond" title="D">Mine farthest diamond Giant Vein (D)</button>'
 			+ '<span class="hg-legend">' + legend + '</span> <span class="hg-status"></span>'
 			+ '<div class="hg-cfg">' + cfgHtml() + '</div>';
@@ -140,7 +142,7 @@
 			var a = links[k], i = +a.getAttribute('data-i');
 			var el = window.c26elat(i % N - C, Math.floor(i / N) - C);
 			a.setAttribute('data-hg', el);
-			if (COLORS[el]) { a.style.color = COLORS[el]; a.title = NAMES[el]; }
+			if (COLORS[el]) { a.style.color = COLORS[el]; a.title = NAMES[el] + ' (' + GEMS[el] + ')'; }
 		}
 	}
 
