@@ -31,21 +31,22 @@
 	}
 
 	function cfgHtml() {
-		var h = '<b>crimbohell:</b> ';
+		var h = '<div class="hg-cfg-title"><b>crimbohell</b> visits:</div><div class="hg-grid">';
 		TARGETS.forEach(function (t, k) {
 			var on = isOn(t[0]) >= 0, col = t[2] ? COLORS[t[2]] : 'black';
 			h += '<button type="button" class="hg-t' + (on ? ' hg-on' : '') + '" data-k="' + k + '" aria-pressed="' + on + '"'
 				+ ' style="' + (on ? 'color:' + col + ';border-color:' + col : '') + '">' + (on ? '&#10003; ' : '') + t[1] + '</button>';
 		});
-		h += ' element <select class="hg-el">';
+		h += '</div>';
+		var extra = targets.filter(function (t) { return !TARGETS.some(function (x) { return x[0].toLowerCase() == t.toLowerCase(); }); });
+		if (extra.length) h += '<div class="hg-extra">also: ' + extra.join(', ').replace(/</g, '&lt;') + '</div>';
+		h += '<div class="hg-runrow"><label>element <select class="hg-el">';
 		['', 'hot', 'cold', 'stench', 'spooky', 'sleaze', 'physical'].forEach(function (e) {
 			h += '<option value="' + e + '"' + (e == element ? ' selected' : '') + '>' + (e || 'any') + '</option>';
 		});
-		h += '</select>';
-		h += ' turns <input type="text" class="hg-turns" inputmode="numeric" size="4" placeholder="all" title="Adventures to spend; a negative number keeps that many left" value="' + turnsValue() + '">'
-			+ ' <button type="button" class="hg-run" title="Runs crimbohell with these settings">Run crimbohell</button>';
-		var extra = targets.filter(function (t) { return !TARGETS.some(function (x) { return x[0].toLowerCase() == t.toLowerCase(); }); });
-		if (extra.length) h += ' <span class="hg-extra">also: ' + extra.join(', ').replace(/</g, '&lt;') + '</span>';
+		h += '</select></label>'
+			+ '<label>turns <input type="text" class="hg-turns" inputmode="numeric" size="4" placeholder="all" title="Adventures to spend; a negative number keeps that many left" value="' + turnsValue() + '"></label>'
+			+ '<button type="button" class="hg-run" title="Runs crimbohell with these settings">Run crimbohell</button></div>';
 		return h;
 	}
 
@@ -124,8 +125,9 @@
 		var legend = '';
 		for (var el = 2; el <= 6; el++) legend += '<span style="color:' + COLORS[el] + '">' + NAMES[el] + ' (' + GEMS[el] + ')</span>';
 		legend += '<span style="color:' + COLORS[1] + '">physical (' + GEMS[1] + ')</span>';
-		bar.innerHTML = '<button type="button" class="button hg-diamond" title="D">Mine farthest diamond Giant Vein (D)</button>'
-			+ '<span class="hg-legend">' + legend + '</span> <span class="hg-status"></span>'
+		bar.innerHTML = '<div class="hg-top"><button type="button" class="button hg-diamond" title="D">Mine farthest diamond Giant Vein (D)</button>'
+			+ '<span class="hg-status"></span></div>'
+			+ '<div class="hg-legend">' + legend + '</div>'
 			+ '<div class="hg-cfg">' + cfgHtml() + '</div>';
 		host.insertBefore(bar, before || null);
 		bar.querySelector('.hg-diamond').addEventListener('click', mineDiamond);
@@ -220,14 +222,17 @@
 	function start() {
 		var css = document.createElement('style');
 		css.textContent = '.hg-bar { margin: 4px 0; font-size: 12px; }' +
-			'.hg-bar button { margin-right: 8px; }' +
-			'.hg-legend span { margin-right: 8px; font-weight: bold; }' +
+			'.hg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }' +
 			'.hg-status { color: #666; }' +
+			'.hg-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0; font-weight: bold; }' +
 			'.hg-cfg { margin-top: 4px; }' +
-			'.hg-cfg button { margin: 2px 4px 2px 0; padding: 1px 6px; background: #fff; border: 1px solid #ccc; color: #999; text-decoration: line-through; cursor: pointer; }' +
-			'.hg-cfg button.hg-on { font-weight: bold; text-decoration: none; border-width: 2px; }' +
-			'.hg-extra { color: #666; }' +
-			'.hg-cfg button.hg-run { text-decoration: none; color: #000; border: 2px solid #000; font-weight: bold; }';
+			'.hg-cfg-title { margin-bottom: 2px; }' +
+			'.hg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px; }' +
+			'.hg-grid button { width: 100%; margin: 0; padding: 2px 6px; text-align: left; white-space: nowrap; background: #fff; border: 1px solid #ccc; color: #999; text-decoration: line-through; cursor: pointer; }' +
+			'.hg-grid button.hg-on { font-weight: bold; text-decoration: none; border-width: 2px; }' +
+			'.hg-extra { color: #666; margin-top: 2px; }' +
+			'.hg-runrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }' +
+			'.hg-run { font-weight: bold; border: 2px solid #000; background: #fff; padding: 2px 8px; cursor: pointer; }';
 		document.head.appendChild(css);
 		addBar(document.getElementById('barbody'));
 		var acc0 = document.getElementById('acc');
