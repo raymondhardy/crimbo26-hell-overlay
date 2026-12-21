@@ -1,0 +1,125 @@
+// hellgems_overlay.js: loaded by relay/crimbo26.ash into the Endless Hell Labyrinth page (crimbo26.php).
+// Colours Accessible Mode's room links by element and adds the "Mine farthest diamond Giant Vein" button and D key.
+(function () {
+	var N = 1333, C = 666, PROTO_GIANT_VEIN = 13, CHOICE_GIANT_VEIN = 1658, PHYSICAL = 1;
+	var COLORS = { 1: 'black', 2: 'red', 3: 'blue', 4: 'green', 5: 'gray', 6: 'blueviolet' };
+	var NAMES = { 1: 'physical', 2: 'hot', 3: 'cold', 4: 'stench', 5: 'spooky', 6: 'sleaze' };
+
+	function status(t) {
+		var s = document.querySelectorAll('.hg-status');
+		for (var k = 0; k < s.length; k++) s[k].textContent = t;
+	}
+
+	// One bar in the map's toolbar and one above Accessible Mode's lists (the toolbar is hidden in that mode).
+	function addBar(host, before) {
+		if (!host || host.querySelector('.hg-bar')) return;
+		var bar = document.createElement('div');
+		bar.className = 'hg-bar';
+		var legend = '';
+		for (var el = 2; el <= 6; el++) legend += '<span style="color:' + COLORS[el] + '">' + NAMES[el] + '</span>';
+		legend += '<span style="color:' + COLORS[1] + '">physical (diamond)</span>';
+		bar.innerHTML = '<button type="button" class="button hg-diamond" title="D">Mine farthest diamond Giant Vein (D)</button>'
+			+ '<span class="hg-legend">' + legend + '</span> <span class="hg-status"></span>';
+		host.insertBefore(bar, before || null);
+		bar.querySelector('.hg-diamond').addEventListener('click', mineDiamond);
+	}
+
+	// Accessible Mode links carry their room index in data-i; c26elat() gives an open room's element (0 if closed).
+	function colorLinks() {
+		if (typeof window.c26elat != 'function') return;
+		var links = document.querySelectorAll('#acc a[data-i]:not([data-hg])');
+		for (var k = 0; k < links.length; k++) {
+			var a = links[k], i = +a.getAttribute('data-i');
+			var el = window.c26elat(i % N - C, Math.floor(i / N) - C);
+			a.setAttribute('data-hg', el);
+			if (COLORS[el]) { a.style.color = COLORS[el]; a.title = NAMES[el]; }
+		}
+	}
+
+	function lockedBy(gate, towers) {
+		var g = gate;
+		for (var hops = 0; g && hops < 100; hops++) {
+			var t = towers[g];
+			if (!t) return false;
+			if (!t[1]) return true;
+			g = t[0];
+		}
+		return false;
+	}
+
+	function loadRooms(since, acc) {
+		return fetch('crimbo26.php?action=updates&since=' + since, { credentials: 'same-origin' })
+			.then(function (r) { if (!r.ok) throw new Error('updates ' + r.status); return r.json(); })
+			.then(function (d) {
+				(d.rooms || []).forEach(function (r) { acc.rooms[r[0]] = r; });
+				(d.spent || []).forEach(function (i) { acc.spent[i] = true; });
+				if (d.towers) acc.towers = d.towers;
+				if (d.more && d.seq != since) return loadRooms(d.seq, acc);
+				return acc;
+			});
+	}
+
+	// The physical Giant Vein you have not taken from that is farthest from the start room: { x, y, left }.
+	function findDiamond() {
+		return loadRooms(0, { rooms: {}, spent: {}, towers: {} }).then(function (lab) {
+			var best = null, bd = -1, left = 0;
+			for (var key in lab.rooms) {
+				var r = lab.rooms[key], i = r[0];
+				if (r[3] != PROTO_GIANT_VEIN || (r[1] & 7) != PHYSICAL || lab.spent[i] || lockedBy(r[5], lab.towers)) continue;
+				left++;
+				var x = i % N - C, y = Math.floor(i / N) - C, d = x * x + y * y;
+				if (d > bd) { bd = d; best = { x: x, y: y }; }
+			}
+			if (!best) throw new Error('No diamond Giant Vein left to take from.');
+			best.left = left;
+			return best;
+		});
+	}
+	window.hgFindDiamond = findDiamond;
+
+	var busy = false;
+	function mineDiamond() {
+		if (busy) return;
+		busy = true;
+		status('Looking for diamond Giant Veins...');
+		findDiamond()
+			.then(function (best) {
+				status('Opening the one at ' + best.x + ',' + best.y + ' (' + best.left + ' left)...');
+				return fetch('crimbo26.php?action=poi&pos=' + best.x + ',' + best.y + '&page=1', { credentials: 'same-origin' })
+					.then(function (r) { return r.text(); })
+					.then(function (html) {
+						var pwd = /name=pwd value='([0-9a-f]+)'/.exec(html);
+						if (html.indexOf('whichchoice value=' + CHOICE_GIANT_VEIN) < 0 || html.indexOf('A Giant Vein of Gems') < 0 || !pwd) {
+							fetch('crimbo26.php?action=leave', { credentials: 'same-origin' });
+							throw new Error('The room at ' + best.x + ',' + best.y + ' did not show a Giant Vein; nothing taken.');
+						}
+						location.href = 'choice.php?whichchoice=' + CHOICE_GIANT_VEIN + '&option=1&pwd=' + pwd[1];
+					});
+			})
+			.catch(function (e) { status(e.message); busy = false; });
+	}
+
+	window.addEventListener('keydown', function (ev) {
+		var t = ev.target && ev.target.tagName;
+		if (ev.key == 'd' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && t != 'INPUT' && t != 'TEXTAREA' && t != 'SELECT') {
+			ev.preventDefault();
+			mineDiamond();
+		}
+	});
+
+	function start() {
+		var css = document.createElement('style');
+		css.textContent = '.hg-bar { margin: 4px 0; font-size: 12px; }' +
+			'.hg-bar button { margin-right: 8px; }' +
+			'.hg-legend span { margin-right: 8px; font-weight: bold; }' +
+			'.hg-status { color: #666; }';
+		document.head.appendChild(css);
+		addBar(document.getElementById('barbody'));
+		var acc0 = document.getElementById('acc');
+		if (acc0) addBar(acc0, acc0.firstChild);
+		colorLinks();
+		var acc = document.getElementById('acc');
+		if (acc) new MutationObserver(colorLinks).observe(acc, { childList: true, subtree: true });
+	}
+	if (document.readyState == 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

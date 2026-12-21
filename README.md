@@ -1,38 +1,38 @@
-# hellgems
+# small-kol-hellgems
 
-A KoLmafia ASH script that mines the small Gem Veins in the Endless Hell Labyrinth on Crimbo Island (Crimbo 2026).
+A KoLmafia relay browser overlay for the Endless Hell Labyrinth on Crimbo Island (Crimbo 2026).
 
-## Usage
+## What it adds
 
-```
-hellgems              mine every unmined vein you can reach (1 adventure each), keeping 2 adventures
-hellgems 20           mine at most 20
-hellgems nodiamond    skip the Hell diamond veins
-hellgems 0            just count what is left
-```
+- **Colour-coded Accessible Mode.** Every room link in the text version of the labyrinth is coloured by its room's
+  element, the same element the map shows as the room's background:
 
-## What it does
+  | Element  | Colour | Gem from its veins |
+  |----------|--------|--------------------|
+  | hot      | red    | Hell ruby          |
+  | cold     | blue   | Hell sapphire      |
+  | stench   | green  | Hell emerald       |
+  | spooky   | gray   | Hell hematite      |
+  | sleaze   | purple | Hell amethyst      |
+  | physical | black  | Hell diamond       |
 
-- Reads the labyrinth from `crimbo26.php?action=updates`, the same data the map page uses. That gives every open
-  room, its element and its point of interest, plus the veins you have already mined.
-- Skips veins you have mined and rooms behind guard towers that are not open yet.
-- Mines the coloured veins first, taking one of each element in turn (hot, cold, stench, spooky, sleaze), farthest
-  from the start room first and working back in. Diamond veins come last, also farthest first.
-- Opens each vein (choice 1647) and picks "Mine the Vein (1 Adventure)" only after it has seen that choice.
-- Stops when you are down to 2 adventures, are overdrunk, or a vein shows something unexpected.
+- **Mine farthest diamond Giant Vein** button, also on the **D** key: finds the physical Giant Vein of Gems you have
+  not taken from yet that is farthest from the start room, opens it and takes a bunch (choice 1658, 1 adventure).
+  If the room does not show a Giant Vein it leaves without taking anything.
 
-The room's element decides the gem:
+The button and legend sit in the map's toolbar and above the Accessible Mode lists.
 
-| Element  | Gem           |
-|----------|---------------|
-| hot      | Hell ruby     |
-| cold     | Hell sapphire |
-| stench   | Hell emerald  |
-| spooky   | Hell hematite |
-| sleaze   | Hell amethyst |
-| physical | Hell diamond  |
+## Install
 
-A vein gave 3 to 5 gems in testing.
+Copy both files from `relay/` into KoLmafia's `relay` folder:
+
+- `relay/crimbo26.ash`: runs when the relay browser loads `crimbo26.php` and adds the overlay to the page. Requests
+  with an action (map data, choices, leaving) are left alone, so KoLmafia serves them as usual.
+- `relay/hellgems_overlay.js`: the overlay itself.
+
+Then open the Endless Hell Labyrinth in the relay browser.
+
+Note: another script saved as `relay/crimbo26.ash` or `relay/crimbo26.js` would conflict with this one.
 
 ## License
 
