@@ -40,6 +40,8 @@
 			h += '<option value="' + e + '"' + (e == element ? ' selected' : '') + '>' + (e || 'any') + '</option>';
 		});
 		h += '</select>';
+		h += ' turns <input type="text" class="hg-turns" inputmode="numeric" size="4" placeholder="all" title="Adventures to spend; a negative number keeps that many left" value="' + turnsValue() + '">'
+			+ ' <button type="button" class="hg-run" title="Runs crimbohell with these settings">Run crimbohell</button>';
 		var extra = targets.filter(function (t) { return !TARGETS.some(function (x) { return x[0].toLowerCase() == t.toLowerCase(); }); });
 		if (extra.length) h += ' <span class="hg-extra">also: ' + extra.join(', ').replace(/</g, '&lt;') + '</span>';
 		return h;
@@ -58,7 +60,36 @@
 			.catch(function (e) { status('Not saved: ' + e.message); });
 	}
 
+	// Run crimbohell through KoLmafia's relay command endpoint. The turns field is remembered by this browser only
+	// (not as crimbohell's turns setting), so a short test run does not become its default.
+	function turnsValue() {
+		try { return localStorage.getItem('hgTurns') || ''; } catch (e) { return ''; }
+	}
+
+	var armed = 0;
+	function onRun(btn) {
+		var bar = btn.closest('.hg-bar'), t = bar.querySelector('.hg-turns').value.trim();
+		if (t && !/^-?\d+$/.test(t)) { status('Turns must be a whole number, or empty for all.'); return; }
+		try { localStorage.setItem('hgTurns', t); } catch (e) {}
+		var cmd = 'crimbohell' + (t ? ' turns=' + t : '');
+		if (Date.now() - armed > 4000) {
+			armed = Date.now();
+			status('Tap Run again to start: ' + cmd + (t ? '' : ' (until out of adventures)'));
+			return;
+		}
+		armed = 0;
+		if (!cfg.hash) { status('No password hash on the page; reload and try again.'); return; }
+		fetch('/KoLmafia/submitCommand?cmd=' + encodeURIComponent(cmd) + '&pwd=' + cfg.hash, { credentials: 'same-origin' })
+			.then(function (r) {
+				if (!r.ok) throw new Error('KoLmafia answered ' + r.status);
+				status('Started: ' + cmd + '. Its progress shows in the KoLmafia console; reload this page when it is done.');
+			})
+			.catch(function (e) { status('Could not start crimbohell: ' + e.message); });
+	}
+
 	function onCfgClick(ev) {
+		var run = ev.target.closest && ev.target.closest('.hg-run');
+		if (run) { onRun(run); return; }
 		var b = ev.target.closest && ev.target.closest('.hg-t');
 		if (!b) return;
 		var name = TARGETS[+b.getAttribute('data-k')][0], at = isOn(name);
@@ -71,6 +102,12 @@
 	}
 
 	function onCfgChange(ev) {
+		if (ev.target.classList && ev.target.classList.contains('hg-turns')) {
+			try { localStorage.setItem('hgTurns', ev.target.value.trim()); } catch (e) {}
+			var f = document.querySelectorAll('.hg-turns');
+			for (var k = 0; k < f.length; k++) if (f[k] !== ev.target) f[k].value = ev.target.value;
+			return;
+		}
 		if (!ev.target.classList || !ev.target.classList.contains('hg-el')) return;
 		element = ev.target.value;
 		renderCfg();
@@ -92,6 +129,7 @@
 		bar.querySelector('.hg-diamond').addEventListener('click', mineDiamond);
 		bar.addEventListener('click', onCfgClick);
 		bar.addEventListener('change', onCfgChange);
+		bar.addEventListener('input', function (ev) { if (ev.target.classList && ev.target.classList.contains('hg-turns')) onCfgChange(ev); });
 	}
 
 	// Accessible Mode links carry their room index in data-i; c26elat() gives an open room's element (0 if closed).
@@ -186,7 +224,8 @@
 			'.hg-cfg { margin-top: 4px; }' +
 			'.hg-cfg button { margin: 2px 4px 2px 0; padding: 1px 6px; background: #fff; border: 1px solid #ccc; color: #999; text-decoration: line-through; cursor: pointer; }' +
 			'.hg-cfg button.hg-on { font-weight: bold; text-decoration: none; border-width: 2px; }' +
-			'.hg-extra { color: #666; }';
+			'.hg-extra { color: #666; }' +
+			'.hg-cfg button.hg-run { text-decoration: none; color: #000; border: 2px solid #000; font-weight: bold; }';
 		document.head.appendChild(css);
 		addBar(document.getElementById('barbody'));
 		var acc0 = document.getElementById('acc');
