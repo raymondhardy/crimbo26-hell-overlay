@@ -9,31 +9,11 @@
 //   (crimbohell is installed with this project through dependencies.txt).
 //
 // Only the page itself is changed. Requests with an action (the map data, choices, leaving) are left alone: the
-// script writes nothing for them, so KoLmafia serves them as usual. "hgset" requests are answered here and never
-// reach KoL.
-
-boolean [string] ELEMENT_CHOICES = $strings[hot, cold, stench, spooky, sleaze, physical]; // or "" for any
-
-// Saves crimbohell's settings. Targets are point-of-interest names (plain words only); the element must be one of
-// the list above.
-void save_settings(string [string] fields) {
-	string targets = "";
-	foreach k, t in fields["targets"].split_string(",") {
-		if (t == "") continue;
-		if (!create_matcher("^[A-Za-z' .-]+$", t).find()) { write("bad target: " + t); return; }
-		targets += (targets == "" ? "" : ",") + t;
-	}
-	string el = fields["element"];
-	if (el != "" && !(ELEMENT_CHOICES contains el)) { write("bad element: " + el); return; }
-
-	set_property("crimbo_26_targetpoi", targets);
-	set_property("crimbo_26_element", el);
-	write("ok");
-}
+// script writes nothing for them, so KoLmafia serves them as usual. The overlay saves crimbohell's settings and
+// starts it with KoLmafia commands (set, crimbohell) through the relay command endpoint, not through this script.
 
 void main() {
 	string [string] fields = form_fields();
-	if (fields contains "hgset") { save_settings(fields); return; }
 	if (fields contains "action") return;
 
 	buffer page = visit_url();

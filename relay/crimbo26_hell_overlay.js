@@ -46,7 +46,7 @@
 		});
 		h += '</select></label>'
 			+ '<label>turns <input type="text" class="hg-turns" inputmode="numeric" size="4" placeholder="all" title="Adventures to spend; a negative number keeps that many left" value="' + turnsValue() + '"></label>'
-			+ '<button type="button" class="hg-run" title="Runs crimbohell with these settings">Run crimbohell</button></div>';
+			+ '<button type="button" class="hg-run" title="Runs crimbohell with these settings">Run crimbohell</button><span class="hg-status"></span></div>';
 		return h;
 	}
 
@@ -55,11 +55,23 @@
 		for (var k = 0; k < rows.length; k++) rows[k].innerHTML = cfgHtml();
 	}
 
+	// Saved with KoLmafia's set command through its relay command endpoint. Target names are checked first, so a
+	// saved value is only ever plain point-of-interest names.
+	var SAFE_TARGET = /^[A-Za-z' .-]+$/;
+	function sendCommand(cmd) {
+		if (!cfg.hash) return Promise.reject(new Error('no password hash on the page; reload and try again'));
+		return fetch('/KoLmafia/submitCommand?cmd=' + encodeURIComponent(cmd) + '&pwd=' + cfg.hash, { credentials: 'same-origin' })
+			.then(function (r) { if (!r.ok) throw new Error('KoLmafia answered ' + r.status); });
+	}
+
 	function saveCfg() {
+		var bad = targets.filter(function (t) { return !SAFE_TARGET.test(t); });
+		if (bad.length) { status('Not saved: unexpected target name ' + bad.join(', ')); return; }
 		status('Saving crimbohell settings...');
-		fetch('crimbo26.php?hgset=1&targets=' + encodeURIComponent(targets.join(',')) + '&element=' + encodeURIComponent(element), { credentials: 'same-origin' })
-			.then(function (r) { return r.text(); })
-			.then(function (t) { status(t == 'ok' ? 'crimbohell settings saved.' : 'Not saved: ' + t); })
+		// One command each: set takes the rest of the line as its value, ";" included.
+		sendCommand('set crimbo_26_targetpoi = ' + targets.join(','))
+			.then(function () { return sendCommand('set crimbo_26_element = ' + element); })
+			.then(function () { status('crimbohell settings saved.'); })
 			.catch(function (e) { status('Not saved: ' + e.message); });
 	}
 
@@ -81,11 +93,14 @@
 			return;
 		}
 		armed = 0;
-		if (!cfg.hash) { status('No password hash on the page; reload and try again.'); return; }
-		fetch('/KoLmafia/submitCommand?cmd=' + encodeURIComponent(cmd) + '&pwd=' + cfg.hash, { credentials: 'same-origin' })
-			.then(function (r) {
-				if (!r.ok) throw new Error('KoLmafia answered ' + r.status);
+		sendCommand(cmd)
+			.then(function () {
 				status('Started: ' + cmd + '. Its progress shows in the KoLmafia console; reload this page when it is done.');
+				var runs = document.querySelectorAll('.hg-run');
+				for (var k = 0; k < runs.length; k++) { runs[k].textContent = 'Started \u2713'; runs[k].classList.add('hg-started'); }
+				setTimeout(function () {
+					for (var k = 0; k < runs.length; k++) { runs[k].textContent = 'Run crimbohell'; runs[k].classList.remove('hg-started'); }
+				}, 8000);
 			})
 			.catch(function (e) { status('Could not start crimbohell: ' + e.message); });
 	}
@@ -232,7 +247,9 @@
 			'.hg-grid button.hg-on { font-weight: bold; text-decoration: none; border-width: 2px; }' +
 			'.hg-extra { color: #666; margin-top: 2px; }' +
 			'.hg-runrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }' +
-			'.hg-run { font-weight: bold; border: 2px solid #000; background: #fff; padding: 2px 8px; cursor: pointer; }';
+			'.hg-run { font-weight: bold; border: 2px solid #000; background: #fff; padding: 2px 8px; cursor: pointer; }' +
+			'.hg-run.hg-started { border-color: green; color: green; }' +
+			'.hg-runrow .hg-status { flex-basis: 100%; color: #000; font-weight: bold; }';
 		document.head.appendChild(css);
 		addBar(document.getElementById('barbody'));
 		var acc0 = document.getElementById('acc');
