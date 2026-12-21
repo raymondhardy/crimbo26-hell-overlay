@@ -1,4 +1,4 @@
-# small-kol-hellgems
+# crimbo26-hell-overlay
 
 A KoLmafia relay browser overlay for the Endless Hell Labyrinth on Crimbo Island (Crimbo 2026).
 
@@ -36,7 +36,7 @@ The button, legend and settings sit in the map's toolbar and above the Accessibl
 ## Install
 
 ```
-git checkout raymondhardy/small-kol-hellgems
+git checkout raymondhardy/crimbo26-hell-overlay
 ```
 
 This also installs libraryaddict's crimbohell (`dependencies.txt`), which the settings and Run button drive.
