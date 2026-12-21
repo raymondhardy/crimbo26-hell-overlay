@@ -18,7 +18,7 @@ A KoLmafia relay browser overlay for the Endless Hell Labyrinth on Crimbo Island
 
 - **Mine farthest diamond Giant Vein** button, also on the **D** key: finds the physical Giant Vein of Gems you have
   not taken from yet that is farthest from the start room, opens it and takes a bunch (choice 1658, 1 adventure).
-  If the room does not show a Giant Vein it leaves without taking anything.
+  If the room does not show a Giant Vein it leaves without taking anything. In testing one vein gave 200 Hell diamonds.
 
 The button and legend sit in the map's toolbar and above the Accessible Mode lists.
 
