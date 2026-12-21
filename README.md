@@ -47,7 +47,7 @@ Or copy both files from `relay/` into KoLmafia's `relay` folder by hand (then in
 - `relay/crimbo26.ash`: runs when the relay browser loads `crimbo26.php` and adds the overlay to the page. Requests
   with an action (map data, choices, leaving) are left alone, so KoLmafia serves them as usual. It also saves the
   crimbohell settings for the overlay; those requests never reach KoL.
-- `relay/hellgems_overlay.js`: the overlay itself.
+- `relay/crimbo26_hell_overlay.js`: the overlay itself.
 
 Then open the Endless Hell Labyrinth in the relay browser.
 

@@ -41,6 +41,6 @@ void main() {
 		+ ", element: " + get_property("crimbo_26_element").to_json()
 		+ ", hash: " + my_hash().to_json() + " };</script>";
 	if (page.contains_text("</body>"))
-		page.replace_string("</body>", config + "<script src=\"/hellgems_overlay.js\"></script></body>");
+		page.replace_string("</body>", config + "<script src=\"/crimbo26_hell_overlay.js\"></script></body>");
 	write(page);
 }

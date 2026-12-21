@@ -1,4 +1,4 @@
-// hellgems_overlay.js: loaded by relay/crimbo26.ash into the Endless Hell Labyrinth page (crimbo26.php).
+// crimbo26_hell_overlay.js: loaded by relay/crimbo26.ash into the Endless Hell Labyrinth page (crimbo26.php).
 // Colours Accessible Mode's room links by element, adds the "Mine farthest diamond Giant Vein" button and D key, and
 // one-click settings for libraryaddict's crimbohell script (window.hgConfig comes from crimbo26.ash).
 (function () {
