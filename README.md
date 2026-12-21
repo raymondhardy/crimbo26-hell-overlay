@@ -20,14 +20,21 @@ A KoLmafia relay browser overlay for the Endless Hell Labyrinth on Crimbo Island
   not taken from yet that is farthest from the start room, opens it and takes a bunch (choice 1658, 1 adventure).
   If the room does not show a Giant Vein it leaves without taking anything. In testing one vein gave 200 Hell diamonds.
 
-The button and legend sit in the map's toolbar and above the Accessible Mode lists.
+- **One-click settings for libraryaddict's [crimbohell](https://github.com/libraryaddict/crimbo26) script.** Toggle
+  which points of interest it visits (the five piles of gems, Gem Veins, Giant Veins of Gems) and pick the element it
+  keeps to. Each click saves straight into its `crimbo_26_targetpoi` and `crimbo_26_element` settings, which it uses
+  as its defaults. Other targets already in `crimbo_26_targetpoi` are kept and shown as "also: ...". At least one
+  target stays on, because an empty setting makes crimbohell go back to all five piles.
+
+The button, legend and settings sit in the map's toolbar and above the Accessible Mode lists.
 
 ## Install
 
 Copy both files from `relay/` into KoLmafia's `relay` folder:
 
 - `relay/crimbo26.ash`: runs when the relay browser loads `crimbo26.php` and adds the overlay to the page. Requests
-  with an action (map data, choices, leaving) are left alone, so KoLmafia serves them as usual.
+  with an action (map data, choices, leaving) are left alone, so KoLmafia serves them as usual. It also saves the
+  crimbohell settings for the overlay; those requests never reach KoL.
 - `relay/hellgems_overlay.js`: the overlay itself.
 
 Then open the Endless Hell Labyrinth in the relay browser.

@@ -1,5 +1,6 @@
 // hellgems_overlay.js: loaded by relay/crimbo26.ash into the Endless Hell Labyrinth page (crimbo26.php).
-// Colours Accessible Mode's room links by element and adds the "Mine farthest diamond Giant Vein" button and D key.
+// Colours Accessible Mode's room links by element, adds the "Mine farthest diamond Giant Vein" button and D key, and
+// one-click settings for libraryaddict's crimbohell script (window.hgConfig comes from crimbo26.ash).
 (function () {
 	var N = 1333, C = 666, PROTO_GIANT_VEIN = 13, CHOICE_GIANT_VEIN = 1658, PHYSICAL = 1;
 	var COLORS = { 1: 'black', 2: 'red', 3: 'blue', 4: 'green', 5: 'gray', 6: 'blueviolet' };
@@ -8,6 +9,72 @@
 	function status(t) {
 		var s = document.querySelectorAll('.hg-status');
 		for (var k = 0; k < s.length; k++) s[k].textContent = t;
+	}
+
+	// crimbohell settings. An empty crimbo_26_targetpoi means his default: the five piles of gems.
+	var HIS_DEFAULT = ['Pile of Spooky Gems', 'Pile of Sleaze Gems', 'Pile of Cold Gems', 'Pile of Hot Gems', 'Pile of Stench Gems'];
+	var TARGETS = [
+		['Pile of Hot Gems', 'hot pile', 2], ['Pile of Cold Gems', 'cold pile', 3], ['Pile of Stench Gems', 'stench pile', 4],
+		['Pile of Spooky Gems', 'spooky pile', 5], ['Pile of Sleaze Gems', 'sleaze pile', 6],
+		['Gem Vein', 'gem veins', 0], ['Giant Vein of Gems', 'giant veins', 0]
+	];
+	var cfg = window.hgConfig || { targets: '', element: '' };
+	var targets = cfg.targets.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t; });
+	if (!targets.length) targets = HIS_DEFAULT.slice();
+	var element = cfg.element || '';
+
+	function isOn(name) {
+		for (var k = 0; k < targets.length; k++) if (targets[k].toLowerCase() == name.toLowerCase()) return k;
+		return -1;
+	}
+
+	function cfgHtml() {
+		var h = '<b>crimbohell:</b> ';
+		TARGETS.forEach(function (t, k) {
+			var on = isOn(t[0]) >= 0, col = t[2] ? COLORS[t[2]] : 'black';
+			h += '<button type="button" class="hg-t' + (on ? ' hg-on' : '') + '" data-k="' + k + '" aria-pressed="' + on + '"'
+				+ ' style="' + (on ? 'color:' + col + ';border-color:' + col : '') + '">' + (on ? '&#10003; ' : '') + t[1] + '</button>';
+		});
+		h += ' element <select class="hg-el">';
+		['', 'hot', 'cold', 'stench', 'spooky', 'sleaze', 'physical'].forEach(function (e) {
+			h += '<option value="' + e + '"' + (e == element ? ' selected' : '') + '>' + (e || 'any') + '</option>';
+		});
+		h += '</select>';
+		var extra = targets.filter(function (t) { return !TARGETS.some(function (x) { return x[0].toLowerCase() == t.toLowerCase(); }); });
+		if (extra.length) h += ' <span class="hg-extra">also: ' + extra.join(', ').replace(/</g, '&lt;') + '</span>';
+		return h;
+	}
+
+	function renderCfg() {
+		var rows = document.querySelectorAll('.hg-cfg');
+		for (var k = 0; k < rows.length; k++) rows[k].innerHTML = cfgHtml();
+	}
+
+	function saveCfg() {
+		status('Saving crimbohell settings...');
+		fetch('crimbo26.php?hgset=1&targets=' + encodeURIComponent(targets.join(',')) + '&element=' + encodeURIComponent(element), { credentials: 'same-origin' })
+			.then(function (r) { return r.text(); })
+			.then(function (t) { status(t == 'ok' ? 'crimbohell settings saved.' : 'Not saved: ' + t); })
+			.catch(function (e) { status('Not saved: ' + e.message); });
+	}
+
+	function onCfgClick(ev) {
+		var b = ev.target.closest && ev.target.closest('.hg-t');
+		if (!b) return;
+		var name = TARGETS[+b.getAttribute('data-k')][0], at = isOn(name);
+		if (at >= 0) {
+			if (targets.length == 1) { status('Keep at least one: with none, crimbohell goes back to all five piles.'); return; }
+			targets.splice(at, 1);
+		} else targets.push(name);
+		renderCfg();
+		saveCfg();
+	}
+
+	function onCfgChange(ev) {
+		if (!ev.target.classList || !ev.target.classList.contains('hg-el')) return;
+		element = ev.target.value;
+		renderCfg();
+		saveCfg();
 	}
 
 	// One bar in the map's toolbar and one above Accessible Mode's lists (the toolbar is hidden in that mode).
@@ -19,9 +86,12 @@
 		for (var el = 2; el <= 6; el++) legend += '<span style="color:' + COLORS[el] + '">' + NAMES[el] + '</span>';
 		legend += '<span style="color:' + COLORS[1] + '">physical (diamond)</span>';
 		bar.innerHTML = '<button type="button" class="button hg-diamond" title="D">Mine farthest diamond Giant Vein (D)</button>'
-			+ '<span class="hg-legend">' + legend + '</span> <span class="hg-status"></span>';
+			+ '<span class="hg-legend">' + legend + '</span> <span class="hg-status"></span>'
+			+ '<div class="hg-cfg">' + cfgHtml() + '</div>';
 		host.insertBefore(bar, before || null);
 		bar.querySelector('.hg-diamond').addEventListener('click', mineDiamond);
+		bar.addEventListener('click', onCfgClick);
+		bar.addEventListener('change', onCfgChange);
 	}
 
 	// Accessible Mode links carry their room index in data-i; c26elat() gives an open room's element (0 if closed).
@@ -112,7 +182,11 @@
 		css.textContent = '.hg-bar { margin: 4px 0; font-size: 12px; }' +
 			'.hg-bar button { margin-right: 8px; }' +
 			'.hg-legend span { margin-right: 8px; font-weight: bold; }' +
-			'.hg-status { color: #666; }';
+			'.hg-status { color: #666; }' +
+			'.hg-cfg { margin-top: 4px; }' +
+			'.hg-cfg button { margin: 2px 4px 2px 0; padding: 1px 6px; background: #fff; border: 1px solid #ccc; color: #999; text-decoration: line-through; cursor: pointer; }' +
+			'.hg-cfg button.hg-on { font-weight: bold; text-decoration: none; border-width: 2px; }' +
+			'.hg-extra { color: #666; }';
 		document.head.appendChild(css);
 		addBar(document.getElementById('barbody'));
 		var acc0 = document.getElementById('acc');
