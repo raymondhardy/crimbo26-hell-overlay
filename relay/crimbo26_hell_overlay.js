@@ -163,6 +163,25 @@
 		}
 	}
 
+	// Tub buffs from KoLmafia's data (statuseffects.txt, modifiers.txt). Each effect's icon names the tub's element, and
+	// it resists the two elements that element beats.
+	var TUBS = {
+		hot: 'Waters of Acheron: spooky + cold res', cold: 'Waters of Lethe: stench + sleaze res',
+		stench: 'Waters of Pyriphlegethon: hot + spooky res', sleaze: 'Waters of Cocytus: stench + hot res',
+		spooky: 'Waters of Styx: sleaze + cold res'
+	};
+	function labelTubs() {
+		var heads = document.querySelectorAll('#accpoi h3 > button[data-g]');
+		for (var k = 0; k < heads.length; k++) {
+			var b = heads[k], m = /^accpoi:(hot|cold|stench|spooky|sleaze) tub$/i.exec(b.getAttribute('data-g'));
+			if (!m || (b.nextSibling && b.nextSibling.className == 'hg-tub')) continue;
+			var s = document.createElement('span');
+			s.className = 'hg-tub';
+			s.textContent = ' (' + TUBS[m[1].toLowerCase()] + ')';
+			b.parentNode.insertBefore(s, b.nextSibling);
+		}
+	}
+
 	function lockedBy(gate, towers) {
 		var g = gate;
 		for (var hops = 0; g && hops < 100; hops++) {
@@ -249,14 +268,16 @@
 			'.hg-runrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }' +
 			'.hg-run { font-weight: bold; border: 2px solid #000; background: #fff; padding: 2px 8px; cursor: pointer; }' +
 			'.hg-run.hg-started { border-color: green; color: green; }' +
-			'.hg-runrow .hg-status { flex-basis: 100%; color: #000; font-weight: bold; }';
+			'.hg-runrow .hg-status { flex-basis: 100%; color: #000; font-weight: bold; }' +
+			'.hg-tub { font-size: 12px; font-weight: normal; color: #555; }';
 		document.head.appendChild(css);
 		addBar(document.getElementById('barbody'));
 		var acc0 = document.getElementById('acc');
 		if (acc0) addBar(acc0, acc0.firstChild);
 		colorLinks();
 		var acc = document.getElementById('acc');
-		if (acc) new MutationObserver(colorLinks).observe(acc, { childList: true, subtree: true });
+		labelTubs();
+		if (acc) new MutationObserver(function () { colorLinks(); labelTubs(); }).observe(acc, { childList: true, subtree: true });
 	}
 	if (document.readyState == 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
