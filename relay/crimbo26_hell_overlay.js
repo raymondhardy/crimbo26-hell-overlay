@@ -207,17 +207,20 @@
 	// Physical Giant Veins in open rooms you have not taken from, farthest from the start room first: [{ x, y }].
 	function findDiamonds() {
 		return loadRooms(0, { rooms: {}, spent: {}, towers: {} }).then(function (lab) {
-			var list = [], open = typeof window.c26elat == 'function' ? window.c26elat : null;
+			var list = [], open = typeof window.c26elat == 'function' ? window.c26elat : null,
+				gone = typeof window.c26spent == 'function' ? window.c26spent : null;
 			for (var key in lab.rooms) {
 				var r = lab.rooms[key], i = r[0];
 				if (r[3] != PROTO_GIANT_VEIN || (r[1] & 7) != PHYSICAL || lab.spent[i] || lockedBy(r[5], lab.towers)) continue;
 				var x = i % N - C, y = Math.floor(i / N) - C;
 				// The update feed also lists rooms you have not dug into; their POI cannot be visited yet.
 				if (open && open(x, y) != PHYSICAL) continue;
+				// Giant Veins are shared; c26spent also knows the ones other players have emptied.
+				if (gone && gone(x, y)) continue;
 				list.push({ x: x, y: y, d: x * x + y * y });
 			}
 			if (!list.length) throw new Error('No diamond Giant Vein left to take from.');
-			list.note = open ? '' : ' [page check c26elat missing, so unopened rooms are included]';
+			list.note = open && gone ? '' : ' [page checks c26elat/c26spent missing, so unopened or emptied veins are included]';
 			return list.sort(function (a, b) { return b.d - a.d; });
 		});
 	}
