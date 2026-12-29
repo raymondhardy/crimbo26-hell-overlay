@@ -166,9 +166,7 @@
 	// Tub buffs from KoLmafia's data (statuseffects.txt, modifiers.txt). Each effect's icon names the tub's element, and
 	// it resists the two elements that element beats.
 	var TUBS = {
-		hot: 'Waters of Acheron: spooky + cold res', cold: 'Waters of Lethe: stench + sleaze res',
-		stench: 'Waters of Pyriphlegethon: hot + spooky res', sleaze: 'Waters of Cocytus: stench + hot res',
-		spooky: 'Waters of Styx: sleaze + cold res'
+		hot: ['Acheron', 5, 3], cold: ['Lethe', 4, 6], stench: ['Pyriphlegethon', 2, 5], sleaze: ['Cocytus', 4, 2], spooky: ['Styx', 6, 3]
 	};
 	function labelTubs() {
 		var heads = document.querySelectorAll('#accpoi h3 > button[data-g]');
@@ -177,7 +175,8 @@
 			if (!m || (b.nextSibling && b.nextSibling.className == 'hg-tub')) continue;
 			var s = document.createElement('span');
 			s.className = 'hg-tub';
-			s.textContent = ' (' + TUBS[m[1].toLowerCase()] + ')';
+			var t = TUBS[m[1].toLowerCase()], w = function (el) { return '<b style="color:' + COLORS[el] + '">' + NAMES[el] + '</b>'; };
+			s.innerHTML = ' (Waters of ' + t[0] + ': ' + w(t[1]) + ' + ' + w(t[2]) + ' res)';
 			b.parentNode.insertBefore(s, b.nextSibling);
 		}
 	}
@@ -205,43 +204,53 @@
 			});
 	}
 
-	// The physical Giant Vein you have not taken from that is farthest from the start room: { x, y, left }.
-	function findDiamond() {
+	// Physical Giant Veins you have not taken from, farthest from the start room first: [{ x, y }].
+	function findDiamonds() {
 		return loadRooms(0, { rooms: {}, spent: {}, towers: {} }).then(function (lab) {
-			var best = null, bd = -1, left = 0;
+			var list = [];
 			for (var key in lab.rooms) {
 				var r = lab.rooms[key], i = r[0];
 				if (r[3] != PROTO_GIANT_VEIN || (r[1] & 7) != PHYSICAL || lab.spent[i] || lockedBy(r[5], lab.towers)) continue;
-				left++;
-				var x = i % N - C, y = Math.floor(i / N) - C, d = x * x + y * y;
-				if (d > bd) { bd = d; best = { x: x, y: y }; }
+				var x = i % N - C, y = Math.floor(i / N) - C;
+				list.push({ x: x, y: y, d: x * x + y * y });
 			}
-			if (!best) throw new Error('No diamond Giant Vein left to take from.');
-			best.left = left;
-			return best;
+			if (!list.length) throw new Error('No diamond Giant Vein left to take from.');
+			return list.sort(function (a, b) { return b.d - a.d; });
 		});
 	}
-	window.hgFindDiamond = findDiamond;
+	window.hgFindDiamonds = findDiamonds;
+
+	function poiPage(v) {
+		return fetch('crimbo26.php?action=poi&pos=' + v.x + ',' + v.y, { credentials: 'same-origin' }).then(function (r) { return r.text(); });
+	}
+	function leave() { return fetch('crimbo26.php?action=leave', { credentials: 'same-origin' }); }
+
+	// Like crimbohell: a visit can show no choice because the vein needs more resistance ("(requires N ...)"), or because
+	// the first visit only stepped into the labyrinth, so that one is tried once more.
+	function tryVein(list, at, retried, skipped) {
+		if (at >= list.length) return Promise.reject(new Error('No diamond Giant Vein you can take from right now. ' + skipped.join('; ')));
+		var v = list[at];
+		status('Opening the one at ' + v.x + ',' + v.y + ' (' + (list.length - at) + ' left)...');
+		return poiPage(v).then(function (html) {
+			var pwd = /name=["']?pwd["']? value=["']?([0-9a-f]+)/.exec(html);
+			if (html.indexOf('value=' + CHOICE_GIANT_VEIN) >= 0 && pwd) {
+				location.href = 'choice.php?whichchoice=' + CHOICE_GIANT_VEIN + '&option=1&pwd=' + pwd[1];
+				return;
+			}
+			var req = /\((requires \d+ [a-zA-Z ]+)\)/.exec(html);
+			if (!req && !retried) return tryVein(list, at, true, skipped);
+			skipped.push(v.x + ',' + v.y + (req ? ' ' + req[1] : ' showed no choice'));
+			return leave().then(function () { return at + 1 < 5 ? tryVein(list, at + 1, false, skipped) : Promise.reject(new Error('Nothing taken. ' + skipped.join('; '))); });
+		});
+	}
 
 	var busy = false;
 	function mineDiamond() {
 		if (busy) return;
 		busy = true;
 		status('Looking for diamond Giant Veins...');
-		findDiamond()
-			.then(function (best) {
-				status('Opening the one at ' + best.x + ',' + best.y + ' (' + best.left + ' left)...');
-				return fetch('crimbo26.php?action=poi&pos=' + best.x + ',' + best.y + '&page=1', { credentials: 'same-origin' })
-					.then(function (r) { return r.text(); })
-					.then(function (html) {
-						var pwd = /name=pwd value='([0-9a-f]+)'/.exec(html);
-						if (html.indexOf('whichchoice value=' + CHOICE_GIANT_VEIN) < 0 || html.indexOf('A Giant Vein of Gems') < 0 || !pwd) {
-							fetch('crimbo26.php?action=leave', { credentials: 'same-origin' });
-							throw new Error('The room at ' + best.x + ',' + best.y + ' did not show a Giant Vein; nothing taken.');
-						}
-						location.href = 'choice.php?whichchoice=' + CHOICE_GIANT_VEIN + '&option=1&pwd=' + pwd[1];
-					});
-			})
+		findDiamonds()
+			.then(function (list) { return tryVein(list, 0, false, []); })
 			.catch(function (e) { status(e.message); busy = false; });
 	}
 
