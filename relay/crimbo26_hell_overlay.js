@@ -204,14 +204,16 @@
 			});
 	}
 
-	// Physical Giant Veins you have not taken from, farthest from the start room first: [{ x, y }].
+	// Physical Giant Veins in open rooms you have not taken from, farthest from the start room first: [{ x, y }].
 	function findDiamonds() {
 		return loadRooms(0, { rooms: {}, spent: {}, towers: {} }).then(function (lab) {
-			var list = [];
+			var list = [], open = typeof window.c26elat == 'function' ? window.c26elat : null;
 			for (var key in lab.rooms) {
 				var r = lab.rooms[key], i = r[0];
 				if (r[3] != PROTO_GIANT_VEIN || (r[1] & 7) != PHYSICAL || lab.spent[i] || lockedBy(r[5], lab.towers)) continue;
 				var x = i % N - C, y = Math.floor(i / N) - C;
+				// The update feed also lists rooms you have not dug into; their POI cannot be visited yet.
+				if (open && open(x, y) != PHYSICAL) continue;
 				list.push({ x: x, y: y, d: x * x + y * y });
 			}
 			if (!list.length) throw new Error('No diamond Giant Vein left to take from.');
