@@ -204,26 +204,14 @@
 			});
 	}
 
-	// Veins that showed no choice twice (most likely already mined, even if the map does not mark them spent). Kept by
-	// this browser so the next press skips them.
-	function deadVeins() {
-		try { return JSON.parse(localStorage.getItem('hgDeadVeins') || '{}'); } catch (e) { return {}; }
-	}
-	function markDead(v) {
-		var d = deadVeins();
-		d[v.x + ',' + v.y] = 1;
-		try { localStorage.setItem('hgDeadVeins', JSON.stringify(d)); } catch (e) {}
-	}
-
 	// Physical Giant Veins you have not taken from, farthest from the start room first: [{ x, y }].
 	function findDiamonds() {
 		return loadRooms(0, { rooms: {}, spent: {}, towers: {} }).then(function (lab) {
-			var list = [], dead = deadVeins();
+			var list = [];
 			for (var key in lab.rooms) {
 				var r = lab.rooms[key], i = r[0];
 				if (r[3] != PROTO_GIANT_VEIN || (r[1] & 7) != PHYSICAL || lab.spent[i] || lockedBy(r[5], lab.towers)) continue;
 				var x = i % N - C, y = Math.floor(i / N) - C;
-				if (dead[x + ',' + y]) continue;
 				list.push({ x: x, y: y, d: x * x + y * y });
 			}
 			if (!list.length) throw new Error('No diamond Giant Vein left to take from.');
@@ -237,10 +225,10 @@
 	}
 	function leave() { return fetch('crimbo26.php?action=leave', { credentials: 'same-origin' }); }
 
-	// Like crimbohell: a visit can show no choice because the vein needs more resistance ("(requires N ...)"), or because
-	// the first visit only stepped into the labyrinth, so that one is tried once more.
-	function tryVein(list, at, retried, skipped) {
-		if (at >= list.length) return Promise.reject(new Error('No diamond Giant Vein you can take from right now. ' + skipped.join('; ')));
+	// Goes down the list until a vein shows its choice; any that does not (already mined, or needs more resistance) is
+	// left and the next one tried.
+	function tryVein(list, at) {
+		if (at >= list.length) return Promise.reject(new Error('None of the ' + list.length + ' diamond Giant Veins showed a choice; nothing taken.'));
 		var v = list[at];
 		status('Opening the one at ' + v.x + ',' + v.y + ' (' + (list.length - at) + ' left)...');
 		return poiPage(v).then(function (html) {
@@ -249,11 +237,7 @@
 				location.href = 'choice.php?whichchoice=' + CHOICE_GIANT_VEIN + '&option=1&pwd=' + pwd[1];
 				return;
 			}
-			var req = /\((requires \d+ [a-zA-Z ]+)\)/.exec(html);
-			if (!req && !retried) return tryVein(list, at, true, skipped);
-			if (!req) markDead(v);
-			skipped.push(v.x + ',' + v.y + (req ? ' ' + req[1] : ' showed no choice (already mined?)'));
-			return leave().then(function () { return at + 1 < 5 ? tryVein(list, at + 1, false, skipped) : Promise.reject(new Error('Nothing taken. ' + skipped.join('; '))); });
+			return leave().then(function () { return tryVein(list, at + 1); });
 		});
 	}
 
@@ -263,7 +247,7 @@
 		busy = true;
 		status('Looking for diamond Giant Veins...');
 		findDiamonds()
-			.then(function (list) { return tryVein(list, 0, false, []); })
+			.then(function (list) { return tryVein(list, 0); })
 			.catch(function (e) { status(e.message); busy = false; });
 	}
 
