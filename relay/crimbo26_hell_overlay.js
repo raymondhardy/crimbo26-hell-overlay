@@ -204,14 +204,26 @@
 			});
 	}
 
+	// Veins that showed no choice twice (most likely already mined, even if the map does not mark them spent). Kept by
+	// this browser so the next press skips them.
+	function deadVeins() {
+		try { return JSON.parse(localStorage.getItem('hgDeadVeins') || '{}'); } catch (e) { return {}; }
+	}
+	function markDead(v) {
+		var d = deadVeins();
+		d[v.x + ',' + v.y] = 1;
+		try { localStorage.setItem('hgDeadVeins', JSON.stringify(d)); } catch (e) {}
+	}
+
 	// Physical Giant Veins you have not taken from, farthest from the start room first: [{ x, y }].
 	function findDiamonds() {
 		return loadRooms(0, { rooms: {}, spent: {}, towers: {} }).then(function (lab) {
-			var list = [];
+			var list = [], dead = deadVeins();
 			for (var key in lab.rooms) {
 				var r = lab.rooms[key], i = r[0];
 				if (r[3] != PROTO_GIANT_VEIN || (r[1] & 7) != PHYSICAL || lab.spent[i] || lockedBy(r[5], lab.towers)) continue;
 				var x = i % N - C, y = Math.floor(i / N) - C;
+				if (dead[x + ',' + y]) continue;
 				list.push({ x: x, y: y, d: x * x + y * y });
 			}
 			if (!list.length) throw new Error('No diamond Giant Vein left to take from.');
@@ -239,7 +251,8 @@
 			}
 			var req = /\((requires \d+ [a-zA-Z ]+)\)/.exec(html);
 			if (!req && !retried) return tryVein(list, at, true, skipped);
-			skipped.push(v.x + ',' + v.y + (req ? ' ' + req[1] : ' showed no choice'));
+			if (!req) markDead(v);
+			skipped.push(v.x + ',' + v.y + (req ? ' ' + req[1] : ' showed no choice (already mined?)'));
 			return leave().then(function () { return at + 1 < 5 ? tryVein(list, at + 1, false, skipped) : Promise.reject(new Error('Nothing taken. ' + skipped.join('; '))); });
 		});
 	}
