@@ -217,6 +217,7 @@
 				list.push({ x: x, y: y, d: x * x + y * y });
 			}
 			if (!list.length) throw new Error('No diamond Giant Vein left to take from.');
+			list.note = open ? '' : ' [page check c26elat missing, so unopened rooms are included]';
 			return list.sort(function (a, b) { return b.d - a.d; });
 		});
 	}
@@ -228,18 +229,24 @@
 	function leave() { return fetch('crimbo26.php?action=leave', { credentials: 'same-origin' }); }
 
 	// Goes down the list until a vein shows its choice; any that does not (already mined, or needs more resistance) is
-	// left and the next one tried.
-	function tryVein(list, at) {
-		if (at >= list.length) return Promise.reject(new Error('None of the ' + list.length + ' diamond Giant Veins showed a choice; nothing taken.'));
+	// left and the next one tried, up to MAX_TRIES so a wrong guess cannot hammer the server.
+	var MAX_TRIES = 20;
+	function pageText(html) {
+		return html.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+	}
+	function tryVein(list, at, last) {
+		if (at >= list.length || at >= MAX_TRIES)
+			return Promise.reject(new Error('Tried ' + at + ' diamond Giant Veins, none showed a choice; nothing taken. Last page said: "' + last + '"' + list.note));
 		var v = list[at];
-		status('Opening the one at ' + v.x + ',' + v.y + ' (' + (list.length - at) + ' left)...');
+		status('Opening the one at ' + v.x + ',' + v.y + ' (try ' + (at + 1) + ', ' + list.length + ' found)' + list.note
+			+ (last ? '. Previous page said: "' + last + '"' : '...'));
 		return poiPage(v).then(function (html) {
 			var pwd = /name=["']?pwd["']? value=["']?([0-9a-f]+)/.exec(html);
-			if (html.indexOf('value=' + CHOICE_GIANT_VEIN) >= 0 && pwd) {
+			if (/name=["']?whichchoice["']? value=["']?1658\b/.test(html) && pwd) {
 				location.href = 'choice.php?whichchoice=' + CHOICE_GIANT_VEIN + '&option=1&pwd=' + pwd[1];
 				return;
 			}
-			return leave().then(function () { return tryVein(list, at + 1); });
+			return leave().then(function () { return tryVein(list, at + 1, pageText(html) || '(empty)'); });
 		});
 	}
 
@@ -249,7 +256,7 @@
 		busy = true;
 		status('Looking for diamond Giant Veins...');
 		findDiamonds()
-			.then(function (list) { return tryVein(list, 0); })
+			.then(function (list) { return tryVein(list, 0, ''); })
 			.catch(function (e) { status(e.message); busy = false; });
 	}
 
